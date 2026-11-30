@@ -323,7 +323,7 @@ void Screen::drawFrame(lgfx::LovyanGFX& g, int oy, const Frame& f) {
         drawText(g, oy, (std::string("打开 ") + v.apIp).c_str(), CX, 196, F16, C_GRAY);
       } else {
         drawWeatherLine(g, oy, 156, v);
-        drawText(g, oy, "把书包放上来", CX, 184, F16, C_GRAY);
+        drawText(g, oy, "背着书包走过来", CX, 184, F16, C_GRAY);
         if (!v.netHint.empty()) drawText(g, oy, fitText(g, F16, v.netHint, usableWidth(206)).c_str(), CX, 206, F16, C_GRAY);
       }
       break;
@@ -331,7 +331,7 @@ void Screen::drawFrame(lgfx::LovyanGFX& g, int oy, const Frame& f) {
     case ScreenView::CHECKING: {
       drawSpinnerRing(g, oy, f.spin);
       drawText(g, oy, "正在检查", CX, 110, F16, C_WHITE, S2);
-      drawText(g, oy, "别动书包", CX, 150, F16, C_GRAY);
+      drawText(g, oy, "请稍等", CX, 150, F16, C_GRAY);
       break;
     }
     case ScreenView::ENROLL: {

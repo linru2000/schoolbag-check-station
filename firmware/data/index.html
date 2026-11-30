@@ -205,7 +205,7 @@ input,select{min-width:0}
 <!-- ===== 书本 ===== -->
 <section class="page" id="p-books">
   <h1>书本与物品</h1>
-  <p class="sub">把要登记的东西单独放到垫子上，点"开始登记"。读到标签后，再选它是课本、每天都带、雨具还是书包，起个名字保存。</p>
+  <p class="sub">把要登记的东西单独拿到检查器前面，点"开始登记"。读到标签后，再选它是课本、每天都带、雨具还是书包，起个名字保存。</p>
   <button class="btn big" id="bk-enroll">开始登记</button>
   <button class="btn big lite" id="bk-rescan" style="margin-top:10px;display:none">↻ 重新扫描</button>
   <p class="sub" id="bk-rescan-tip" style="display:none;margin-top:8px">扫到了不对的标签？把不相关的东西拿远一点，点"重新扫描"：清空下面的列表，重新读一遍。</p>
@@ -246,7 +246,7 @@ input,select{min-width:0}
   <h2>读写器信号强度</h2>
   <div class="card">
     <div class="slider"><input type="range" id="set-power" min="0" max="30" step="1" value="20"><output id="set-power-v">20 dBm</output></div>
-    <p class="hint">越高读得越远。目标是书包放在垫子上能稳定读全，而垫子外 50cm 的书读不到。建议从 15 开始，漏读就加，误读就减。</p>
+    <p class="hint">越高读得越远。目标是背着书包从检查器前面走过时能稳定读全，又读不到旁边不相干的标签。漏读就加，误读就减。</p>
     <div class="set-row"><span>读写模块蜂鸣器（试验）</span><select id="set-beep"><option value="0">关</option><option value="1">开</option></select></div>
     <div class="set-row"><span>读写器状态</span><span id="set-reader">—</span></div>
   </div>
@@ -270,7 +270,7 @@ input,select{min-width:0}
     <div class="slider"><input type="range" id="set-sbr" min="1" max="100" step="1" value="80"><output id="set-sbr-v">80%</output></div>
     <div class="set-row"><span>夜间待机熄屏</span><span><select id="set-nf" style="width:84px"></select> 到 <select id="set-nt" style="width:84px"></select></span></div>
     <div class="set-row"><span>屏幕状态</span><span id="set-screen">—</span></div>
-    <p class="hint">1.28 寸圆屏显示状态、天气和缺的物品。夜间时段待机时熄屏，书包放上来立刻点亮；起止相同表示不熄屏。排查排版可打开 <a href="/api/screen.bmp" target="_blank">/api/screen.bmp</a> 看当前画面。</p>
+    <p class="hint">1.28 寸圆屏显示状态、天气和缺的物品。夜间时段待机时熄屏，读到书包立刻点亮；起止相同表示不熄屏。排查排版可打开 <a href="/api/screen.bmp" target="_blank">/api/screen.bmp</a> 看当前画面。</p>
   </div>
   <button class="btn big" id="set-save" style="margin-top:14px">保存设置</button>
   <h2>固件升级</h2>
@@ -406,10 +406,10 @@ function renderCheck(){
   var rain=S.rain||{},rainMiss=!!rain.missing;
   if(S.mode==='idle'){
     hero.className='hero idle';
-    h='<div class="mid">🎒</div><div class="big">把书包放上来</div><div class="tip">放好后点下面"立即检查"</div>';
+    h='<div class="mid">🎒</div><div class="big">背着书包走过来</div><div class="tip">从检查器前面走过就会自动检查，也可以点下面"立即检查"</div>';
   }else if(S.mode==='checking'){
     hero.className='hero wait';
-    h='<div class="big">正在检查…</div><div class="tip">别动书包，等一下</div>';
+    h='<div class="big">正在检查…</div><div class="tip">正在读标签，稍等一下</div>';
   }else if(S.mode==='enroll'){
     hero.className='hero enroll';
     h='<div class="big">登记中</div><div class="tip">正在读新书的标签，去"书本"页起名字</div>';
@@ -565,7 +565,7 @@ var KIND_ICON={book:'📚',daily:'🎒',rain:'☔',bag:'🏷'};
 var KIND_TIP={book:'按课表决定哪天要带，选一下科目。',
   daily:'每个上学日都要带，比如水杯、餐具、文具袋。',
   rain:'预报有雨时至少要带一件雨具，不下雨不提醒。',
-  bag:'书包本身的标签。登记后只有书包放上来才开始检查，只需登记 1 个。'};
+  bag:'书包本身的标签。登记后只有读到书包才开始检查，只需登记 1 个。'};
 var candKind={};   // 候选标签 EPC → 选好的类型；没选之前不显示名称和保存
 function manKind(){
   var k=$('man-kind').value;
@@ -587,7 +587,7 @@ function bookRow(b){
     '<button class="x" data-del="'+esc(b.epc)+'">删除</button></div></div>';
 }
 function renderBooks(){
-  var empty={book:'还没有登记课本。点"开始登记"，读到标签后选"课本"。',daily:'还没有登记每天都带的物品，比如水杯、餐具。',rain:'还没有登记雨具。给雨伞、雨衣贴上标签登记后，下雨天才会检查。',bag:'还没有登记书包标签。登记后只有书包放上来才开始检查。'};
+  var empty={book:'还没有登记课本。点"开始登记"，读到标签后选"课本"。',daily:'还没有登记每天都带的物品，比如水杯、餐具。',rain:'还没有登记雨具。给雨伞、雨衣贴上标签登记后，下雨天才会检查。',bag:'还没有登记书包标签。登记后只有读到书包才开始检查。'};
   ['book','daily','rain','bag'].forEach(function(k){
     var list=books.filter(function(b){return (b.kind||'book')===k;});
     $('bk-n-'+k).textContent=list.length?list.length+(k==='book'?' 本':' 个'):'';
@@ -653,7 +653,7 @@ function enrollBtn(){
   $('bk-rescan').style.display=on?'':'none';
   $('bk-rescan-tip').style.display=on?'':'none';
 }
-function startEnroll(){candKind={};post('/api/enroll/start').then(function(){toast('开始登记，把要登记的东西单独放到垫子上');});}
+function startEnroll(){candKind={};post('/api/enroll/start').then(function(){toast('开始登记，把要登记的东西单独拿到检查器前面');});}
 $('bk-enroll').onclick=function(){
   if(enrollActive())post('/api/enroll/stop').then(function(){toast('已停止登记');});
   else startEnroll();
