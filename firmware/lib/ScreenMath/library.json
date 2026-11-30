@@ -1,0 +1,7 @@
+{
+  "name": "ScreenMath",
+  "version": "1.0.0",
+  "description": "圆屏温度环的纯计算：温度→颜色、亮段长度、角度→温度。不依赖 Arduino，可在 native 测试。",
+  "frameworks": "*",
+  "platforms": "*"
+}

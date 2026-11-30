@@ -1,0 +1,23 @@
+# 编译产物和依赖（pio run 会重新生成）
+firmware/.pio/
+firmware/include/BuildStamp.h
+__pycache__/
+*.pyc
+
+# 板子的真实配置，里面有 Wi-Fi 密码；模板是 config.example.json
+firmware/data/config.json
+
+# 厂家资料（规格书、协议文档、SDK），不外传
+开发资料/
+
+# 比赛相关材料
+docs/*.key
+docs/*.pptx
+docs/*.pages
+docs/花纹/
+
+# 系统和编辑器文件
+.DS_Store
+.claude/
+.vscode/
+.idea/

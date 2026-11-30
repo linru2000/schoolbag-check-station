@@ -1,0 +1,7 @@
+{
+  "name": "BagCheck",
+  "version": "0.1.0",
+  "description": "Timetable → required books → compare with tags present. Pure C++17.",
+  "frameworks": "*",
+  "platforms": "*"
+}

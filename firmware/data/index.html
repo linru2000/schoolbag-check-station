@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="书包">
+<meta name="theme-color" content="#1f2937">
+<title>书包检查站</title>
+<style>
+:root{
+  --bg:#f3f4f6;--card:#fff;--fg:#111827;--muted:#6b7280;--line:#e5e7eb;
+  --green:#16a34a;--green-bg:#dcfce7;--green-fg:#14532d;
+  --red:#dc2626;--red-bg:#fee2e2;--red-fg:#7f1d1d;
+  --yellow:#d97706;--yellow-bg:#fef3c7;--yellow-fg:#78350f;
+  --gray:#6b7280;--gray-bg:#e5e7eb;--gray-fg:#374151;
+  --blue:#2563eb;--blue-bg:#dbeafe;
+  --r:14px;--tab-h:60px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue","Noto Sans SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 36px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+input,select{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff;min-width:0;width:100%;font-size:16px}
+input:focus,select:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.page{display:none;padding:16px 16px 8px;max-width:640px;margin:0 auto}
+.page.on{display:block}
+h1{font-size:28px;line-height:1.2;margin:4px 0 2px;letter-spacing:-.3px}
+h2{font-size:17px;margin:22px 0 10px;color:var(--fg)}
+h2 small{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row>.w0{flex:0 0 auto}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 18px;font-weight:600;font-size:16px;background:var(--fg);color:#fff;min-height:46px;white-space:nowrap}
+.btn.big{width:100%;padding:16px;font-size:19px;border-radius:16px;min-height:58px}
+.btn.lite{background:#fff;color:var(--fg);border:1px solid var(--line)}
+.btn.blue{background:var(--blue)}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.sm{padding:8px 12px;font-size:14px;min-height:36px;border-radius:9px}
+.btn:disabled{opacity:.45;cursor:default}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+.bar.ok i{background:var(--green)}.bar.err i{background:var(--red)}
+input[type=file]{font-size:14px;padding:8px}
+.btn:active:not(:disabled){transform:scale(.98);filter:brightness(.95)}
+/* 模式标签 */
+.mode{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;background:var(--gray-bg);color:var(--gray-fg)}
+.mode::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.7}
+.mode.checking{background:var(--blue-bg);color:var(--blue)}
+.mode.checking::before{animation:blink 1s infinite}
+.mode.result{background:var(--green-bg);color:var(--green-fg)}
+.mode.enroll{background:var(--yellow-bg);color:var(--yellow-fg)}
+@keyframes blink{50%{opacity:.1}}
+/* 结果大块 */
+.hero{border-radius:20px;padding:26px 20px;margin:16px 0;text-align:center;min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.hero.ok{background:var(--green);color:#fff}
+.hero.bad{background:var(--red);color:#fff;text-align:left;align-items:stretch}
+.hero.idle{background:var(--gray-bg);color:var(--gray-fg)}
+.hero.wait{background:var(--blue);color:#fff}
+.hero.enroll{background:var(--yellow-bg);color:var(--yellow-fg)}
+.hero .big{font-size:40px;font-weight:800;line-height:1.15;letter-spacing:-.5px}
+.hero .mid{font-size:22px;font-weight:700;opacity:.95;margin-bottom:10px}
+.hero .tip{font-size:15px;opacity:.85;margin-top:8px}
+.hero ul{list-style:none;margin:0;padding:0}
+.hero li{font-size:30px;font-weight:800;line-height:1.25;padding:8px 0;border-top:1px solid rgba(255,255,255,.3);display:flex;align-items:baseline;gap:10px}
+.hero li small{font-size:14px;font-weight:500;opacity:.8}
+.hero li:first-child{border-top:0}
+/* 小卡片 */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;min-height:46px;line-height:1.25}
+.chip .ic{flex:0 0 auto;width:22px;text-align:center}
+.chip.g{background:var(--green-bg);color:var(--green-fg)}
+.chip.y{background:var(--yellow-bg);color:var(--yellow-fg)}
+.chip.k{background:var(--gray-bg);color:var(--gray-fg);font-weight:500}
+.chip .s{font-size:12px;font-weight:400;opacity:.75;margin-left:auto;flex:0 0 auto}
+.empty{color:var(--muted);font-size:14px;padding:6px 2px}
+.seg{display:flex;gap:6px;background:var(--gray-bg);padding:4px;border-radius:14px;margin:10px 0 6px}
+.seg button{flex:1;border-radius:11px;padding:10px 4px;font-size:15px;font-weight:600;color:var(--muted);background:transparent}
+.seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.kind{font-size:12px;color:var(--muted);flex:0 0 auto;padding:0 6px}
+.slider{display:flex;align-items:center;gap:12px;margin:8px 0}
+.slider input[type=range]{flex:1;height:36px;accent-color:var(--blue)}
+.slider output{font-size:22px;font-weight:700;min-width:84px;text-align:right}
+.hint{font-size:13px;color:var(--muted);line-height:1.5;margin:4px 0 14px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row select{flex:0 0 120px}
+details.card summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+input,select{min-width:0}
+.epc{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;word-break:break-all;color:var(--gray-fg)}
+.meta{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+/* 课表 */
+.tt{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tt .d{background:#fff;border-radius:12px;padding:6px 4px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.tt .d h3{margin:0 0 6px;text-align:center;font-size:14px;color:var(--muted);font-weight:600}
+.tt .d.today h3{color:var(--blue)}
+.sel{display:block;width:100%;border-radius:8px;padding:7px 2px;margin:3px 0;font-size:14px;font-weight:600;background:var(--bg);color:var(--muted);text-align:center;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel.on{background:var(--blue);color:#fff}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 12px;font-size:14px}
+.tag button{width:22px;height:22px;border-radius:50%;background:var(--gray-bg);color:var(--gray-fg);font-size:14px;line-height:22px}
+.list .it{display:flex;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.list .it .t{flex:1;min-width:0}
+.list .it .t b{display:block;font-size:16px}
+.list .it .t span{display:block;font-size:13px;color:var(--muted)}
+.x{color:var(--red);font-weight:600;font-size:14px;padding:8px 6px;flex:0 0 auto}
+/* 书本 */
+.bk{padding:12px 0;border-top:1px solid var(--line)}
+.bk:first-child{border-top:0}
+.bk .epc{margin-bottom:8px}
+.bk .row{margin-top:8px}
+.bk input{flex:3}.bk select{flex:2}
+.cand{background:var(--yellow-bg);border-radius:12px;padding:12px;margin-bottom:10px}
+.cand .epc{color:var(--yellow-fg)}
+.kpick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.kpick button{border-radius:11px;padding:12px 4px;font-size:15px;font-weight:600;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.kpick button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+.cand .ask{font-size:14px;font-weight:600;margin:8px 0 0}
+.cand .tip{font-size:13px;color:var(--muted);margin:8px 0 0}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--yellow);margin-right:6px;animation:blink 1s infinite;vertical-align:middle}
+.sticky{position:sticky;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px);z-index:5;margin-top:14px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.sticky:disabled{position:static;box-shadow:none}
+/* 底部 tab */
+.tabs{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tab-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:flex;z-index:10}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);font-weight:500}
+.tabs button .i{font-size:22px;line-height:1}
+.tabs button.on{color:var(--blue);font-weight:700}
+.foot{position:fixed;left:0;right:0;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);text-align:center;padding:4px;background:linear-gradient(to top,var(--bg) 70%,transparent);pointer-events:none;z-index:9}
+.foot i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gray);margin-right:4px;font-style:normal;vertical-align:1px}
+.foot.ws i{background:var(--green)}.foot.poll i{background:var(--yellow)}.foot.off i{background:var(--red)}
+/* toast */
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translate(-50%,-30px);background:var(--fg);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:all .2s;z-index:20;max-width:92vw;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.ok{background:var(--green)}#toast.err{background:var(--red)}
+@media(min-width:600px){h1{font-size:34px}.grid{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ===== 检查 ===== -->
+<section class="page on" id="p-check">
+  <div class="row" style="align-items:flex-start">
+    <div>
+      <h1 id="c-title">—</h1>
+      <p class="sub" id="c-subjects">正在连接…</p>
+      <p class="sub" id="c-weather" style="margin-top:2px"></p>
+    </div>
+    <span class="mode w0" id="c-mode">待机</span>
+  </div>
+  <div id="c-hero" class="hero idle"><div class="big">…</div></div>
+  <button class="btn big blue" id="c-check">立即检查</button>
+  <h2>已装 <small id="c-have-n"></small></h2>
+  <div class="grid" id="c-have"></div>
+  <h2>多带 <small id="c-extra-n"></small></h2>
+  <div class="grid" id="c-extra"></div>
+  <div id="c-unk-wrap" style="display:none">
+    <h2>未登记的标签 <small>不知道是哪本书</small></h2>
+    <div class="card" id="c-unk"></div>
+    <button class="btn lite" id="c-enroll" style="width:100%;margin-top:10px">去登记</button>
+  </div>
+  <p class="meta" id="c-meta"></p>
+</section>
+
+<!-- ===== 课表 ===== -->
+<section class="page" id="p-tt">
+  <h1>课表</h1>
+  <p class="sub">点科目选中/取消，改完记得保存。</p>
+  <div class="tt" id="tt-grid"></div>
+  <button class="btn big sticky" id="tt-save" disabled>保存课表</button>
+  <h2>科目 <small>可增删</small></h2>
+  <div class="tags" id="tt-subjects"></div>
+  <div class="row" style="margin-top:10px">
+    <input id="tt-new" placeholder="新科目，如：信息" maxlength="8">
+    <button class="btn lite w0" id="tt-add">添加</button>
+  </div>
+  <h2>临时调整 <small>按日期</small></h2>
+  <div class="card">
+    <div class="list" id="ov-list"></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="row">
+      <input type="date" id="ov-date">
+      <select id="ov-kind" class="w0" style="flex:0 0 112px">
+        <option value="add">多带一本</option>
+        <option value="rm">不上某科</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <select id="ov-what"></select>
+      <button class="btn w0" id="ov-add">添加</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 书本 ===== -->
+<section class="page" id="p-books">
+  <h1>书本与物品</h1>
+  <p class="sub">把要登记的东西单独放到垫子上，点"开始登记"。读到标签后，再选它是课本、每天都带、雨具还是书包，起个名字保存。</p>
+  <button class="btn big" id="bk-enroll">开始登记</button>
+  <button class="btn big lite" id="bk-rescan" style="margin-top:10px;display:none">↻ 重新扫描</button>
+  <p class="sub" id="bk-rescan-tip" style="display:none;margin-top:8px">扫到了不对的标签？把不相关的东西拿远一点，点"重新扫描"：清空下面的列表，重新读一遍。</p>
+  <div id="bk-cands" style="margin-top:14px"></div>
+  <details class="card" style="margin-top:12px">
+    <summary>手动添加（没有读写模块时，直接输入标签 EPC）</summary>
+    <div class="row" style="margin-top:10px"><input id="man-epc" placeholder="EPC（24 位十六进制）" maxlength="64" autocapitalize="characters"></div>
+    <div class="row" style="margin-top:8px"><select id="man-kind"><option value="book">课本</option><option value="daily">每天都带</option><option value="rain">雨具</option><option value="bag">书包</option></select><select id="man-subj"></select></div>
+    <div class="row" style="margin-top:8px"><input id="man-name" placeholder="名称" maxlength="40"><button class="btn w0" id="man-add">添加</button></div>
+  </details>
+  <h2>📚 课本 <small id="bk-n-book"></small></h2>
+  <div class="card" id="bk-list-book"></div>
+  <h2>🎒 每天都带的物品 <small id="bk-n-daily"></small></h2>
+  <div class="card" id="bk-list-daily"></div>
+  <h2>☔ 雨具 <small id="bk-n-rain"></small></h2>
+  <div class="card" id="bk-list-rain"></div>
+  <h2>🏷 书包 <small id="bk-n-bag"></small></h2>
+  <div class="card" id="bk-list-bag"></div>
+  <button class="btn big sticky" id="bk-save" disabled>保存修改</button>
+</section>
+
+<!-- ===== 设置 ===== -->
+<section class="page" id="p-set">
+  <h1>设置</h1>
+  <h2>Wi-Fi</h2>
+  <div class="card">
+    <div class="set-row"><span>当前</span><span id="wf-cur">—</span></div>
+    <div id="wf-msg" class="hint" style="margin:8px 0 0"></div>
+    <div class="list" id="wf-saved"></div>
+    <button class="btn big lite" id="wf-scan" style="margin-top:10px">扫描附近的 Wi-Fi</button>
+    <div class="list" id="wf-list"></div>
+    <div id="wf-form" style="display:none;margin-top:10px">
+      <div class="row"><input id="wf-ssid" placeholder="网络名称" maxlength="32" autocapitalize="off" autocorrect="off"></div>
+      <div class="row" style="margin-top:8px"><input id="wf-pass" type="password" placeholder="密码（没有密码就留空）" maxlength="63" autocomplete="off"><button class="btn w0" id="wf-join">连接</button></div>
+    </div>
+    <p class="hint" style="margin-top:10px;margin-bottom:0">先试连 15 秒，连上才保存；连不上自动回到原来的网络。最多记住 3 个网络，开机时连信号最好的那个。只支持 2.4GHz。连不上任何网络时，装置会开热点 <b id="wf-ap">shubao-setup</b>，热点名、密码和地址显示在屏幕上。</p>
+  </div>
+  <h2>读写器信号强度</h2>
+  <div class="card">
+    <div class="slider"><input type="range" id="set-power" min="0" max="30" step="1" value="20"><output id="set-power-v">20 dBm</output></div>
+    <p class="hint">越高读得越远。目标是书包放在垫子上能稳定读全，而垫子外 50cm 的书读不到。建议从 15 开始，漏读就加，误读就减。</p>
+    <div class="set-row"><span>读写模块蜂鸣器（试验）</span><select id="set-beep"><option value="0">关</option><option value="1">开</option></select></div>
+    <div class="set-row"><span>读写器状态</span><span id="set-reader">—</span></div>
+  </div>
+  <h2>时间</h2>
+  <div class="card">
+    <div class="set-row"><span>几点以后按"明天"的课表检查</span><select id="set-cutoff"></select></div>
+  </div>
+  <h2>雨具检查</h2>
+  <div class="card">
+    <div class="set-row"><span>什么时候要带雨具</span><select id="set-rainmode">
+      <option value="auto">按天气预报</option><option value="on">一律当下雨</option><option value="off">不检查雨具</option></select></div>
+    <div class="set-row"><span>降水概率达到多少算下雨</span><select id="set-rainprob"></select></div>
+    <div class="set-row"><span>所在位置（纬度 / 经度）</span><span style="display:flex;gap:6px;flex:0 0 auto"><input id="set-lat" inputmode="decimal" style="width:74px;flex:0 0 74px;min-width:0"><input id="set-lon" inputmode="decimal" style="width:74px;flex:0 0 74px;min-width:0"></span></div>
+    <div class="set-row"><span>目标日预报</span><span id="set-weather">—</span></div>
+    <p class="hint">预报来自 Open-Meteo，每小时刷新，只看白天 6~18 点。"一律当下雨"可以用来演示蓝灯。默认位置是上海静安。</p>
+  </div>
+  <h2>屏幕</h2>
+  <div class="card">
+    <div class="set-row"><span>屏幕方向</span><select id="set-rot">
+      <option value="0">0°</option><option value="1">90°</option><option value="2">180°</option><option value="3">270°</option></select></div>
+    <div class="slider"><input type="range" id="set-sbr" min="1" max="100" step="1" value="80"><output id="set-sbr-v">80%</output></div>
+    <div class="set-row"><span>夜间待机熄屏</span><span><select id="set-nf" style="width:84px"></select> 到 <select id="set-nt" style="width:84px"></select></span></div>
+    <div class="set-row"><span>屏幕状态</span><span id="set-screen">—</span></div>
+    <p class="hint">1.28 寸圆屏显示状态、天气和缺的物品。夜间时段待机时熄屏，书包放上来立刻点亮；起止相同表示不熄屏。排查排版可打开 <a href="/api/screen.bmp" target="_blank">/api/screen.bmp</a> 看当前画面。</p>
+  </div>
+  <button class="btn big" id="set-save" style="margin-top:14px">保存设置</button>
+  <h2>固件升级</h2>
+  <div class="card">
+    <div class="set-row"><span>当前固件</span><span id="fw-cur">—</span></div>
+    <div class="row" style="margin-top:10px"><input type="file" id="fw-file" accept=".bin"></div>
+    <p class="hint">在电脑上 <code>pio run -e esp32s3</code> 编译后，选 <code>firmware/.pio/build/esp32s3/firmware.bin</code>。上传约 10~30 秒，期间不要断电；写入完成后板子自动重启。</p>
+    <button class="btn big lite" id="fw-go" disabled>上传并升级</button>
+    <div class="bar" id="fw-bar" style="display:none"><i></i></div>
+    <p class="hint" id="fw-msg" style="margin-bottom:0"></p>
+  </div>
+</section>
+
+<div class="foot" id="foot"><i></i><span>连接中…</span></div>
+<nav class="tabs">
+  <button class="on" data-p="check"><span class="i">🎒</span>检查</button>
+  <button data-p="tt"><span class="i">📅</span>课表</button>
+  <button data-p="books"><span class="i">📚</span>物品</button>
+  <button data-p="set"><span class="i">⚙️</span>设置</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var WD={mon:'周一',tue:'周二',wed:'周三',thu:'周四',fri:'周五',sat:'周六',sun:'周日'};
+var DAYS=['mon','tue','wed','thu','fri'];
+
+/* ---------- 数据 ---------- */
+var S=null;          // /api/state
+var books=[];        // /api/books
+var tt=null;         // /api/timetable（编辑副本）
+var ttDirty=false;
+var ov={};           // /api/overrides
+var bkDirty=false;
+var bkEdits={};      // epc -> {name,subject} 未保存的修改
+
+/* ---------- toast ---------- */
+var toastT=null;
+function toast(msg,kind){
+  var t=$('toast');t.textContent=msg;t.className='on '+(kind||'');
+  clearTimeout(toastT);toastT=setTimeout(function(){t.className='';},kind==='err'?3200:1500);
+}
+
+/* ---------- API ---------- */
+function api(method,path,body){
+  var opt={method:method,headers:{}};
+  if(body!==undefined){opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body);}
+  return fetch(path,opt).then(function(r){
+    return r.text().then(function(txt){
+      var data=null;try{data=txt?JSON.parse(txt):null;}catch(e){}
+      if(!r.ok){throw new Error((data&&data.error)||('HTTP '+r.status));}
+      return data;
+    });
+  });
+}
+function put(path,body,after){
+  return api('PUT',path,body).then(function(d){toast('已保存','ok');if(after)after(d);return d;})
+    .catch(function(e){toast('保存失败：'+e.message,'err');throw e;});
+}
+function post(path){
+  return api('POST',path).catch(function(e){toast('操作失败：'+e.message,'err');throw e;});
+}
+
+/* ---------- 连接：WebSocket 优先，退化为轮询 ---------- */
+var ws=null,pollT=null,wsRetryT=null,conn='';
+function setConn(k,txt){
+  if(conn===k)return;conn=k;
+  var f=$('foot');f.className='foot '+k;f.lastElementChild.textContent=txt;
+}
+var timeSent=false;
+function onState(st){
+  if(st&&st.timeSynced===false&&!timeSent){timeSent=true;fetch('/api/time?epoch='+Math.floor(Date.now()/1000),{method:'POST'}).catch(function(){});}
+  S=st;renderCheck();renderCands();renderReader();renderFw();if(st.mode!=='enroll')enrollBtn();}
+function startPoll(){
+  if(pollT)return;
+  var tick=function(){
+    api('GET','/api/state').then(function(st){setConn('poll','轮询中');onState(st);})
+      .catch(function(){setConn('off','离线');});
+  };
+  tick();pollT=setInterval(tick,1000);
+}
+function stopPoll(){if(pollT){clearInterval(pollT);pollT=null;}}
+function connectWS(){
+  if(!window.WebSocket){startPoll();return;}
+  try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');}
+  catch(e){startPoll();return;}
+  var opened=false;
+  ws.onopen=function(){opened=true;stopPoll();setConn('ws','已连接');};
+  ws.onmessage=function(ev){
+    var m;try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m&&m.type==='state')onState(m);
+  };
+  ws.onerror=function(){};
+  ws.onclose=function(){
+    ws=null;startPoll();
+    clearTimeout(wsRetryT);wsRetryT=setTimeout(connectWS,opened?3000:15000);
+  };
+}
+
+/* ---------- 检查页 ---------- */
+function bookChip(b,cls,ic){
+  return '<div class="chip '+cls+'"><span class="ic">'+ic+'</span><span>'+esc(b.name)+'</span><span class="s">'+esc(b.subject)+'</span></div>';
+}
+/* 目标日的天气和雨具要求：S.weather = 预报，S.rain = 要不要带、带没带 */
+function weatherText(){
+  var w=S&&S.weather,r=(S&&S.rain)||{};if(!w)return '';
+  var t;
+  if(w.mode==='off')return '雨具检查已关闭';
+  if(w.mode==='on')t='☔ 按下雨天检查（设置里选了"一律当下雨"）';
+  else if(!w.known)t='天气预报暂时取不到，这次不检查雨具';
+  else if(w.rain)t='☔ 白天有雨（降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'），要带雨具';
+  else t='🌤 不下雨（降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'）';
+  if(w.known&&w.tmin!=null&&w.tmax!=null)t+=' · '+w.tmin+'~'+w.tmax+'℃';
+  if(r.expected&&!(r.gear||[]).length)t+=' · 还没登记雨具';
+  return t;
+}
+function renderCheck(){
+  if(!S)return;
+  var t=S.target||{};
+  $('c-title').textContent=t.label||'—';
+  var subs=(S.subjects||[]);
+  $('c-subjects').textContent=subs.length?'要上：'+subs.join('、'):'这天没有课';
+  var wt=weatherText();
+  $('c-weather').textContent=wt;
+  var modeTxt={idle:'待机',checking:'检查中',result:'结果',enroll:'登记中'}[S.mode]||S.mode;
+  var m=$('c-mode');m.textContent=modeTxt;m.className='mode w0 '+S.mode;
+
+  var hero=$('c-hero'),h='';
+  var req=S.required||[],miss=S.missing||[],extra=S.extra||[],unk=S.unknown||[];
+  var rain=S.rain||{},rainMiss=!!rain.missing;
+  if(S.mode==='idle'){
+    hero.className='hero idle';
+    h='<div class="mid">🎒</div><div class="big">把书包放上来</div><div class="tip">放好后点下面"立即检查"</div>';
+  }else if(S.mode==='checking'){
+    hero.className='hero wait';
+    h='<div class="big">正在检查…</div><div class="tip">别动书包，等一下</div>';
+  }else if(S.mode==='enroll'){
+    hero.className='hero enroll';
+    h='<div class="big">登记中</div><div class="tip">正在读新书的标签，去"书本"页起名字</div>';
+  }else if(!req.length&&!rainMiss){
+    hero.className='hero idle';
+    h='<div class="big">今天不用带书</div><div class="tip">课表里这天没有课</div>';
+  }else if(!miss.length&&!rainMiss){
+    hero.className='hero ok';
+    var nb=req.filter(function(b){return b.kind!=='daily';}).length,ni=req.length-nb;
+    h='<div class="big">装齐了 ✅</div><div class="tip">'+nb+' 本书'+(ni?'、'+ni+' 件物品':'')+(rain.needed?'和雨具':'')+'都在包里</div>';
+  }else{
+    hero.className='hero bad';
+    var mb=miss.filter(function(b){return b.kind!=='daily';}).length,mi=miss.length-mb;
+    var parts=[];if(mb)parts.push(mb+' 本书');if(mi)parts.push(mi+' 件物品');if(rainMiss)parts.push('雨具');
+    h='<div class="mid">还缺 '+parts.join('、')+' ❌</div><ul>'+miss.map(function(b){
+      return '<li>'+(b.kind==='daily'?'🎒 ':'')+esc(b.name)+'<small>'+esc(b.subject)+'</small></li>';}).join('')+
+      (rainMiss?'<li>☔ 雨具<small>有雨，'+(rain.gear||[]).map(function(b){return esc(b.name);}).join('、')+' 任带一件</small></li>':'')+'</ul>';
+  }
+  hero.innerHTML=h;
+  $('c-check').disabled=S.mode==='checking';
+  $('c-check').textContent=S.mode==='checking'?'检查中…':'立即检查';
+
+  var have=req.filter(function(b){return b.present;});
+  if(rain.needed)have=have.concat((rain.gear||[]).filter(function(b){return b.present&&!have.some(function(x){return x.epc===b.epc;});}));
+  $('c-have-n').textContent=have.length?have.length+' 项':'';
+  $('c-have').innerHTML=have.length?have.map(function(b){return bookChip(b,'g','✅');}).join(''):'<div class="empty">'+(S.mode==='result'?'一本都没装':'—')+'</div>';
+  $('c-extra-n').textContent=extra.length?extra.length+' 项':'';
+  $('c-extra').innerHTML=extra.length?extra.map(function(b){return bookChip(b,'y','⚠️');}).join(''):'<div class="empty">没有多带的书 👍</div>';
+  $('c-unk-wrap').style.display=unk.length?'':'none';
+  $('c-unk').innerHTML=unk.map(function(e){return '<div class="chip k"><span class="ic">❔</span><span class="epc">'+esc(e)+'</span></div>';}).join('');
+  var r=S.reader||{};
+  $('c-meta').textContent=(S.time?S.time.replace('T',' '):'')+(r.ok?'  · 读写器正常 '+(r.power!=null?r.power+'dBm':''):'  · ⚠️ 读写器离线');
+}
+$('c-check').onclick=function(){
+  post('/api/check').then(function(){toast('开始检查');});
+};
+$('c-enroll').onclick=function(){
+  show('books');startEnroll();
+};
+
+/* ---------- 课表页 ---------- */
+function loadTT(){
+  return api('GET','/api/timetable').then(function(d){tt=d;ttDirty=false;renderTT();});
+}
+function todayWd(){return S&&S.target?S.target.weekday:'';}
+function renderTT(){
+  if(!tt)return;
+  var g=$('tt-grid'),h='';
+  DAYS.forEach(function(d){
+    var on=tt.days[d]||[];
+    h+='<div class="d'+(todayWd()===d?' today':'')+'"><h3>'+WD[d]+'</h3>';
+    tt.subjects.forEach(function(s){
+      h+='<button class="sel'+(on.indexOf(s)>=0?' on':'')+'" data-d="'+d+'" data-s="'+esc(s)+'">'+esc(s)+'</button>';
+    });
+    h+='</div>';
+  });
+  g.innerHTML=h;
+  $('tt-subjects').innerHTML=tt.subjects.map(function(s){
+    return '<span class="tag">'+esc(s)+'<button data-s="'+esc(s)+'" title="删除">×</button></span>';}).join('');
+  $('tt-save').disabled=!ttDirty;
+  $('tt-save').textContent=ttDirty?'保存课表（有改动）':'保存课表';
+  renderOvForm();
+}
+$('tt-grid').onclick=function(e){
+  var b=e.target.closest('button[data-d]');if(!b)return;
+  var d=b.getAttribute('data-d'),s=b.getAttribute('data-s');
+  var arr=tt.days[d]||(tt.days[d]=[]);
+  var i=arr.indexOf(s);
+  if(i>=0)arr.splice(i,1);else arr.push(s);
+  // 按科目顺序排
+  arr.sort(function(a,b){return tt.subjects.indexOf(a)-tt.subjects.indexOf(b);});
+  ttDirty=true;renderTT();
+};
+$('tt-subjects').onclick=function(e){
+  var b=e.target.closest('button[data-s]');if(!b)return;
+  var s=b.getAttribute('data-s');
+  var used=DAYS.filter(function(d){return (tt.days[d]||[]).indexOf(s)>=0;});
+  if(used.length&&!confirm('"'+s+'" 还排在 '+used.map(function(d){return WD[d];}).join('、')+'，删除后会从课表里去掉，确定？'))return;
+  tt.subjects=tt.subjects.filter(function(x){return x!==s;});
+  DAYS.forEach(function(d){tt.days[d]=(tt.days[d]||[]).filter(function(x){return x!==s;});});
+  ttDirty=true;renderTT();
+};
+$('tt-add').onclick=function(){
+  var v=$('tt-new').value.trim();
+  if(!v)return;
+  if(tt.subjects.indexOf(v)>=0){toast('已经有这个科目了','err');return;}
+  tt.subjects.push(v);$('tt-new').value='';ttDirty=true;renderTT();
+};
+$('tt-new').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();$('tt-add').click();}};
+$('tt-save').onclick=function(){
+  put('/api/timetable',tt,function(d){tt=d;ttDirty=false;renderTT();});
+};
+
+/* 临时调整 */
+function loadOv(){return api('GET','/api/overrides').then(function(d){ov=d||{};renderOv();});}
+function bookName(epc){var b=books.filter(function(x){return x.epc===epc;})[0];return b?b.name:epc.slice(-6);}
+function wdKey(d){var p=d.split('-');return ['sun','mon','tue','wed','thu','fri','sat'][new Date(+p[0],+p[1]-1,+p[2]).getDay()];}
+function fmtDate(d){var p=d.split('-');var dt=new Date(+p[0],+p[1]-1,+p[2]);return p[1]+'-'+p[2]+' '+(WD[['sun','mon','tue','wed','thu','fri','sat'][dt.getDay()]]||'');}
+function renderOv(){
+  var dates=Object.keys(ov).sort();
+  var h='';
+  dates.forEach(function(d){
+    var o=ov[d];
+    (o.addBooks||[]).forEach(function(epc){
+      var off=tt&&!(tt.days[wdKey(d)]||[]).length;
+      h+='<div class="it"><div class="t"><b>'+fmtDate(d)+' · 多带 '+esc(bookName(epc))+'</b><span class="epc">'+(off?'课表这天没课，加了书就按上学日检查 · ':'')+esc(epc)+'</span></div><button class="x" data-d="'+d+'" data-k="add" data-v="'+esc(epc)+'">删除</button></div>';
+    });
+    (o.removeSubjects||[]).forEach(function(s){
+      h+='<div class="it"><div class="t"><b>'+fmtDate(d)+' · 不上 '+esc(s)+'</b><span>这天不带'+esc(s)+'的书</span></div><button class="x" data-d="'+d+'" data-k="rm" data-v="'+esc(s)+'">删除</button></div>';
+    });
+  });
+  $('ov-list').innerHTML=h||'<div class="empty">没有临时调整。比如：某天要带美术本、某天体育课取消、周末补课要带语文数学。</div>';
+}
+function renderOvForm(){
+  var k=$('ov-kind').value,w=$('ov-what'),h='';
+  if(k==='add'){
+    h=books.length?books.map(function(b){return '<option value="'+esc(b.epc)+'">'+esc(b.name)+'（'+esc(b.subject)+'）</option>';}).join(''):'<option value="">还没登记书</option>';
+  }else{
+    h=(tt?tt.subjects:[]).map(function(s){return '<option value="'+esc(s)+'">'+esc(s)+'</option>';}).join('');
+  }
+  w.innerHTML=h;
+  if(!$('ov-date').value&&S&&S.target)$('ov-date').value=S.target.date;
+}
+$('ov-kind').onchange=renderOvForm;
+$('ov-add').onclick=function(){
+  var d=$('ov-date').value,k=$('ov-kind').value,v=$('ov-what').value;
+  if(!d){toast('先选日期','err');return;}
+  if(!v){toast('没有可选项','err');return;}
+  var n=JSON.parse(JSON.stringify(ov));
+  var o=n[d]||(n[d]={addBooks:[],removeSubjects:[]});
+  o.addBooks=o.addBooks||[];o.removeSubjects=o.removeSubjects||[];
+  var arr=k==='add'?o.addBooks:o.removeSubjects;
+  if(arr.indexOf(v)<0)arr.push(v);
+  put('/api/overrides',n,function(r){ov=r||{};renderOv();});
+};
+$('ov-list').onclick=function(e){
+  var b=e.target.closest('button[data-d]');if(!b)return;
+  var d=b.getAttribute('data-d'),k=b.getAttribute('data-k'),v=b.getAttribute('data-v');
+  var n=JSON.parse(JSON.stringify(ov));
+  var o=n[d];if(!o)return;
+  var key=k==='add'?'addBooks':'removeSubjects';
+  o[key]=(o[key]||[]).filter(function(x){return x!==v;});
+  if(!(o.addBooks||[]).length&&!(o.removeSubjects||[]).length)delete n[d];
+  put('/api/overrides',n,function(r){ov=r||{};renderOv();});
+};
+
+/* ---------- 书本页 ---------- */
+function loadBooks(){return api('GET','/api/books').then(function(d){books=d||[];bkEdits={};bkDirty=false;renderBooks();renderCands();renderOv();renderOvForm();renderManSubj();});}
+/* kind: book 按课表科目决定 / daily 每个上学日都带 / rain 雨具，预报有雨时任带一件 / bag 书包本身的标签 */
+var KIND_NAME={book:'课本',daily:'每天都带',rain:'雨具',bag:'书包'};
+var KIND_PH={book:'书名，如：语文课本',daily:'名称，如：水杯',rain:'名称，如：雨伞',bag:'名称，如：书包'};
+var KIND_ICON={book:'📚',daily:'🎒',rain:'☔',bag:'🏷'};
+var KIND_TIP={book:'按课表决定哪天要带，选一下科目。',
+  daily:'每个上学日都要带，比如水杯、餐具、文具袋。',
+  rain:'预报有雨时至少要带一件雨具，不下雨不提醒。',
+  bag:'书包本身的标签。登记后只有书包放上来才开始检查，只需登记 1 个。'};
+var candKind={};   // 候选标签 EPC → 选好的类型；没选之前不显示名称和保存
+function manKind(){
+  var k=$('man-kind').value;
+  $('man-subj').style.display=k==='book'?'':'none';
+  $('man-name').placeholder=KIND_PH[k];
+}
+$('man-kind').onchange=manKind;
+function kindDefaults(k,subject){return k==='daily'?{kind:'daily',subject:'物品'}:k==='rain'?{kind:'rain',subject:'雨具'}:k==='bag'?{kind:'bag',subject:'书包'}:{kind:'book',subject:subject||''};}
+function subjectOpts(sel){
+  var subs=tt?tt.subjects.slice():[];
+  if(sel&&subs.indexOf(sel)<0)subs.unshift(sel);
+  return '<option value="">（无科目）</option>'+subs.map(function(s){return '<option value="'+esc(s)+'"'+(s===sel?' selected':'')+'>'+esc(s)+'</option>';}).join('');
+}
+function bookRow(b){
+  var e=bkEdits[b.epc]||b,k=b.kind||'book';
+  return '<div class="bk" data-epc="'+esc(b.epc)+'"><div class="epc">'+esc(b.epc)+'</div>'+
+    '<div class="row"><input value="'+esc(e.name)+'" data-f="name" maxlength="40" placeholder="名称">'+
+    (k==='book'?'<select data-f="subject">'+subjectOpts(e.subject)+'</select>':'<span class="kind">'+KIND_NAME[k]+'</span>')+
+    '<button class="x" data-del="'+esc(b.epc)+'">删除</button></div></div>';
+}
+function renderBooks(){
+  var empty={book:'还没有登记课本。点"开始登记"，读到标签后选"课本"。',daily:'还没有登记每天都带的物品，比如水杯、餐具。',rain:'还没有登记雨具。给雨伞、雨衣贴上标签登记后，下雨天才会检查。',bag:'还没有登记书包标签。登记后只有书包放上来才开始检查。'};
+  ['book','daily','rain','bag'].forEach(function(k){
+    var list=books.filter(function(b){return (b.kind||'book')===k;});
+    $('bk-n-'+k).textContent=list.length?list.length+(k==='book'?' 本':' 个'):'';
+    $('bk-list-'+k).innerHTML=list.length?list.map(bookRow).join(''):'<div class="empty">'+empty[k]+'</div>';
+  });
+  $('bk-save').disabled=!bkDirty;
+  $('bk-save').textContent=bkDirty?'保存修改（有改动）':'保存修改';
+}
+var bkLists=document.getElementById('p-books');
+bkLists.addEventListener('input',onBkEdit);
+bkLists.addEventListener('change',onBkEdit);
+function onBkEdit(e){
+  var row=e.target.closest('.bk');if(!row)return;
+  var epc=row.getAttribute('data-epc');
+  var b=books.filter(function(x){return x.epc===epc;})[0];if(!b)return;
+  var ed=bkEdits[epc]||(bkEdits[epc]={name:b.name,subject:b.subject});
+  ed[e.target.getAttribute('data-f')]=e.target.value;
+  bkDirty=true;$('bk-save').disabled=false;$('bk-save').textContent='保存修改（有改动）';
+}
+bkLists.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-del]');if(!b)return;
+  var epc=b.getAttribute('data-del');
+  var bk=books.filter(function(x){return x.epc===epc;})[0];
+  if(!confirm('删除「'+(bk?bk.name:epc)+'」？'))return;
+  var n=applyEdits().filter(function(x){return x.epc!==epc;});
+  put('/api/books',n,function(d){books=d;bkEdits={};bkDirty=false;renderBooks();renderCands();loadOv();});
+});
+function applyEdits(){
+  return books.map(function(b){var e=bkEdits[b.epc];if(!e)return b;var k=b.kind||'book';
+    return {epc:b.epc,name:e.name.trim(),subject:k==='book'?e.subject:b.subject,kind:k};});
+}
+$('bk-save').onclick=function(){
+  var n=applyEdits();
+  if(n.some(function(b){return !b.name;})){toast('名称不能为空','err');return;}
+  put('/api/books',n,function(d){books=d;bkEdits={};bkDirty=false;renderBooks();});
+};
+
+/* 手动添加（无读写模块时） */
+$('man-add').onclick=function(){
+  var epc=$('man-epc').value.trim().toUpperCase().replace(/[^0-9A-F]/g,''),name=$('man-name').value.trim();
+  if(epc.length<4||epc.length%2){toast('EPC 要是偶数位的十六进制，一般 24 位','err');return;}
+  if(!name){toast('先填名称','err');return;}
+  if(books.some(function(b){return b.epc===epc;})){toast('这个 EPC 已经登记过了','err');return;}
+  var k=kindDefaults($('man-kind').value,$('man-subj').value);
+  var n=applyEdits().concat([{epc:epc,name:name,subject:k.subject,kind:k.kind}]);
+  put('/api/books',n,function(d){books=d;bkEdits={};bkDirty=false;$('man-epc').value='';$('man-name').value='';renderBooks();renderCands();renderOvForm();});
+};
+function renderManSubj(){$('man-subj').innerHTML=subjectOpts($('man-subj').value);manKind();}
+
+/* 登记 */
+function enrollActive(){return !!(S&&S.enroll&&S.enroll.active);}
+function enrollCands(){
+  if(!S||!S.enroll)return [];
+  var known={};books.forEach(function(b){known[b.epc]=1;});
+  return (S.enroll.candidates||[]).filter(function(e){return !known[e];});
+}
+function enrollBtn(){
+  var b=$('bk-enroll');
+  if(enrollActive()){b.textContent='停止登记';b.className='btn big red';}
+  else{b.textContent='开始登记';b.className='btn big';}
+  // 正在登记，或者上一轮还有没保存的候选：给"重新扫描"
+  var on=enrollActive()||enrollCands().length>0;
+  $('bk-rescan').style.display=on?'':'none';
+  $('bk-rescan-tip').style.display=on?'':'none';
+}
+function startEnroll(){candKind={};post('/api/enroll/start').then(function(){toast('开始登记，把要登记的东西单独放到垫子上');});}
+$('bk-enroll').onclick=function(){
+  if(enrollActive())post('/api/enroll/stop').then(function(){toast('已停止登记');});
+  else startEnroll();
+};
+$('bk-rescan').onclick=function(){
+  // 固件里再发一次 start 就是重新扫描：清空候选，只认从现在起读到的标签
+  $('bk-cands').removeAttribute('data-h');$('bk-cands').innerHTML='';
+  if(S&&S.enroll)S.enroll.candidates=[];
+  candKind={};
+  post('/api/enroll/start').then(function(){toast('已清空，正在重新扫描');});
+};
+function renderCands(force){
+  enrollBtn();
+  var box=$('bk-cands');
+  var ae=document.activeElement;
+  if(!force&&ae&&box.contains(ae)&&(ae.tagName==='INPUT'||ae.tagName==='SELECT'))return; // 正在输入，先不重绘
+  if(!S||!S.enroll){box.innerHTML='';return;}
+  var cands=enrollCands();
+  var h='';
+  if(enrollActive())h+='<p class="sub"><span class="pulse"></span>正在读取…读到的新标签会出现在下面'+(cands.length?'':'，还没读到')+'</p>';
+  // 保留用户已输入的内容
+  var keep={};box.querySelectorAll('.cand').forEach(function(c){
+    var inp=c.querySelector('input'),sel=c.querySelector('select');
+    keep[c.getAttribute('data-epc')]={name:inp?inp.value:'',subject:sel?sel.value:''};
+  });
+  if(cands.length||!enrollActive()){
+    h+=cands.map(function(e){
+      var k=keep[e]||{name:'',subject:''},kd=candKind[e]||'';
+      // 先问是什么：四个类型选一个，选了才出现名称和保存
+      var x='<div class="cand" data-epc="'+esc(e)+'"><div class="epc">🏷 '+esc(e)+'</div>'+
+        '<p class="ask">'+(kd?'类型':'读到了，这是什么？')+'</p><div class="kpick">'+
+        ['book','daily','rain','bag'].map(function(t){return '<button data-kind="'+t+'"'+(t===kd?' class="on"':'')+'>'+KIND_ICON[t]+' '+KIND_NAME[t]+'</button>';}).join('')+'</div>';
+      if(kd){
+        x+='<p class="tip">'+KIND_TIP[kd]+'</p>'+
+          '<div class="row" style="margin-top:8px"><input placeholder="'+KIND_PH[kd]+'" value="'+esc(k.name||(kd==='bag'?'书包':''))+'" maxlength="40">'+
+          (kd==='book'?'<select>'+subjectOpts(k.subject)+'</select>':'')+'</div>'+
+          '<button class="btn green sm" style="width:100%;margin-top:8px" data-save="'+esc(e)+'">保存为'+KIND_NAME[kd]+'</button>';
+      }
+      return x+'</div>';
+    }).join('');
+  }
+  if(h!==box.getAttribute('data-h')){box.setAttribute('data-h',h);box.innerHTML=h;}
+}
+$('bk-cands').onclick=function(e){
+  var kb=e.target.closest('button[data-kind]');
+  if(kb){   // 选类型
+    var ce=kb.closest('.cand').getAttribute('data-epc'),was=candKind[ce];
+    candKind[ce]=kb.getAttribute('data-kind');
+    if(document.activeElement)document.activeElement.blur();
+    // 从"书包"换到别的类型时，把自动填的"书包"两个字清掉
+    if(was==='bag'&&candKind[ce]!=='bag'){var oi=kb.closest('.cand').querySelector('input');if(oi&&oi.value==='书包')oi.value='';}
+    renderCands(true);
+    return;
+  }
+  var b=e.target.closest('button[data-save]');if(!b)return;
+  var c=b.closest('.cand');
+  var epc=c.getAttribute('data-epc'),name=c.querySelector('input').value.trim(),sel=c.querySelector('select');
+  if(!candKind[epc]){toast('先选类型','err');return;}
+  var k=kindDefaults(candKind[epc],sel?sel.value:'');
+  if(!name){toast('先填名称','err');c.querySelector('input').focus();return;}
+  var n=applyEdits().concat([{epc:epc,name:name,subject:k.subject,kind:k.kind}]);
+  if(document.activeElement)document.activeElement.blur();
+  put('/api/books',n,function(d){books=d;bkEdits={};bkDirty=false;delete candKind[epc];renderBooks();renderCands();renderOvForm();});
+};
+
+/* ---------- tab ---------- */
+function show(p){
+  ['check','tt','books','set'].forEach(function(k){
+    $('p-'+k).classList.toggle('on',k===p);
+  });
+  document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-p')===p);});
+  window.scrollTo(0,0);
+  if(p==='tt'){if(!ttDirty)loadTT().then(loadOv);}
+  if(p==='books'){if(!bkDirty)loadBooks();}
+  if(p==='set')loadCfg();
+}
+/* 设置 */
+var cfg=null;
+(function(){var h='';for(var i=0;i<24;i++)h+='<option value="'+i+'">'+i+':00</option>';$('set-cutoff').innerHTML=h;
+  h='';[20,30,40,50,60,70,80].forEach(function(p){h+='<option value="'+p+'">'+p+'%</option>';});$('set-rainprob').innerHTML=h;
+  h='';for(var i=0;i<24;i++)h+='<option value="'+i+'">'+i+':00</option>';$('set-nf').innerHTML=h;$('set-nt').innerHTML=h;})();
+function renderCfg(){
+  if(!cfg)return;
+  $('set-power').value=cfg.power;$('set-power-v').textContent=cfg.power+' dBm';
+  $('set-beep').value=cfg.readerBeep?'1':'0';
+  $('set-cutoff').value=cfg.cutoffHour;
+  $('set-rainmode').value=cfg.rainMode||'auto';
+  var rp=$('set-rainprob');if(cfg.rainProb&&!rp.querySelector('option[value="'+cfg.rainProb+'"]'))rp.insertAdjacentHTML('beforeend','<option value="'+cfg.rainProb+'">'+cfg.rainProb+'%</option>');
+  rp.value=cfg.rainProb||50;
+  $('set-lat').value=cfg.lat!=null?cfg.lat:'';$('set-lon').value=cfg.lon!=null?cfg.lon:'';
+  $('set-rot').value=cfg.screenRotation||0;
+  $('set-sbr').value=cfg.screenBrightness||80;$('set-sbr-v').textContent=(cfg.screenBrightness||80)+'%';
+  $('set-nf').value=cfg.screenNightFrom!=null?cfg.screenNightFrom:22;$('set-nt').value=cfg.screenNightTo!=null?cfg.screenNightTo:6;
+}
+function loadCfg(){
+  api('GET','/api/config').then(function(d){cfg=d;renderCfg();renderReader();});
+  loadWifi();
+}
+function renderReader(){
+  var r=S&&S.reader;if(!r)return;
+  $('set-reader').textContent=r.ok?'正常 · 固件 '+r.fw+' · 当前 '+r.power+' dBm'+(r.beep?' · 蜂鸣器开':''):'离线（模块未接或未响应）';
+  var sc=S.screen;
+  if(sc)$('set-screen').textContent=sc.ok?('正常 · 背光 '+sc.backlight+'%'):'未就绪（没接屏或初始化失败）';
+  var w=S.weather;
+  if(w)$('set-weather').textContent=w.known?(S.target.label+'：降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'，'+w.mm+' mm'+(w.ageMin!=null?' · '+w.ageMin+' 分钟前更新':'')):('取不到'+(w.error?'：'+w.error:''));
+}
+$('set-power').oninput=function(){$('set-power-v').textContent=this.value+' dBm';};
+$('set-sbr').oninput=function(){$('set-sbr-v').textContent=this.value+'%';};
+$('set-save').onclick=function(){
+  var body={power:+$('set-power').value,readerBeep:$('set-beep').value==='1',cutoffHour:+$('set-cutoff').value,rainMode:$('set-rainmode').value,rainProb:+$('set-rainprob').value};
+  var la=parseFloat($('set-lat').value),lo=parseFloat($('set-lon').value);
+  if(isNaN(la)||isNaN(lo)||la<-90||la>90||lo<-180||lo>180){toast('经纬度不对','err');return;}
+  body.lat=la;body.lon=lo;
+  body.screenRotation=+$('set-rot').value;body.screenBrightness=+$('set-sbr').value;
+  body.screenNightFrom=+$('set-nf').value;body.screenNightTo=+$('set-nt').value;
+  put('/api/config',body,function(d){cfg=d;renderCfg();toast('已保存，功率 '+d.power+' dBm');});
+};
+
+/* ---------- Wi-Fi 设置 ----------
+   GET /api/wifi 当前状态；GET /api/wifi/scan?start=1 开始扫描，再不带 start 轮询结果；
+   POST /api/wifi（表单：ssid、pass）先试连，连上才保存；DELETE /api/wifi?ssid= 忘记。密码不会从任何接口读回来。 */
+var wf=null,wfPoll=null,wfJoinAt=0,wfJoinSsid='';
+function sigBars(r){return r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂';}
+function renderWifi(){
+  if(!wf)return;
+  $('wf-ap').textContent=wf.apSsid||'shubao-setup';
+  $('wf-cur').textContent=wf.mode==='sta'?(wf.ssid+' · '+wf.ip+' · '+sigBars(wf.rssi)):wf.mode==='ap'?('热点模式 · '+wf.ip):'未连接';
+  var m=$('wf-msg');
+  if(wf.state==='connecting'){m.textContent='正在连接 '+wf.trySsid+'…';m.style.color='';}
+  else if(wf.state==='failed'){m.textContent='连接 '+wf.trySsid+' 失败：'+wf.error+'。已回到原来的网络。';m.style.color='var(--red)';}
+  else if(wf.state==='ok'){m.textContent='已连上 '+wf.trySsid+' 并保存。';m.style.color='var(--green)';}
+  else m.textContent='';
+  var sv=wf.saved||[];
+  $('wf-saved').innerHTML=sv.map(function(n){
+    return '<div class="it"><div class="t"><b>'+esc(n)+'</b><span>'+(wf.mode==='sta'&&n===wf.ssid?'已连接':'已记住')+'</span></div><button class="x" data-forget="'+esc(n)+'">忘记</button></div>';
+  }).join('');
+}
+function loadWifi(){return api('GET','/api/wifi').then(function(d){wf=d;renderWifi();return d;});}
+function renderScan(d){
+  var b=$('wf-scan');
+  b.disabled=!!d.scanning;b.textContent=d.scanning?'正在扫描…':'扫描附近的 Wi-Fi';
+  var nets=d.networks||[];
+  $('wf-list').innerHTML=nets.map(function(n){
+    return '<div class="it" data-pick="'+esc(n.ssid)+'" style="cursor:pointer"><div class="t"><b>'+esc(n.ssid)+'</b><span>'+sigBars(n.rssi)+' '+n.rssi+' dBm'+(n.open?' · 无密码':'')+'</span></div><span class="kind">选择</span></div>';
+  }).join('')+(d.scanning?'':'<div class="it" data-pick="" style="cursor:pointer"><div class="t"><b>手动输入</b><span>隐藏的网络，或列表里没有的</span></div><span class="kind">选择</span></div>');
+}
+function pollScan(n){
+  api('GET','/api/wifi/scan').then(function(d){renderScan(d);if(d.scanning&&n<25)setTimeout(function(){pollScan(n+1);},1000);})
+    .catch(function(){if(n<25)setTimeout(function(){pollScan(n+1);},1500);});
+}
+$('wf-scan').onclick=function(){
+  api('GET','/api/wifi/scan?start=1').then(function(d){d.scanning=true;d.networks=[];renderScan(d);setTimeout(function(){pollScan(0);},1200);})
+    .catch(function(e){toast('扫描失败：'+e.message,'err');});
+};
+$('wf-list').onclick=function(e){
+  var it=e.target.closest('[data-pick]');if(!it)return;
+  $('wf-form').style.display='';
+  $('wf-ssid').value=it.getAttribute('data-pick');$('wf-pass').value='';
+  (it.getAttribute('data-pick')?$('wf-pass'):$('wf-ssid')).focus();
+};
+$('wf-saved').onclick=function(e){
+  var b=e.target.closest('button[data-forget]');if(!b)return;
+  var n=b.getAttribute('data-forget');
+  if(wf&&wf.mode==='sta'&&n===wf.ssid&&!confirm('这是正在用的网络。忘记后下次开机就连不上它了，继续？'))return;
+  fetch('/api/wifi?ssid='+encodeURIComponent(n),{method:'DELETE'}).then(function(){setTimeout(loadWifi,600);toast('已忘记 '+n);});
+};
+/* 试连期间装置会离开当前网络几秒到十几秒，所以这里一直轮询到拿到结果；一直连不上说明它已经去了新网络 */
+function pollJoin(){
+  clearTimeout(wfPoll);
+  var el=Date.now()-wfJoinAt,m=$('wf-msg');
+  api('GET','/api/wifi').then(function(d){
+    wf=d;
+    if(d.state==='connecting'||(d.state==='idle'&&el<3000)){renderWifi();wfPoll=setTimeout(pollJoin,1500);return;}
+    renderWifi();$('wf-join').disabled=false;
+    if(d.state==='ok'){$('wf-form').style.display='none';$('wf-pass').value='';toast('已连上 '+d.trySsid,'ok');}
+    else if(d.state==='failed')toast('连接失败','err');
+  }).catch(function(){
+    if(el<40000){m.style.color='';m.textContent='正在连接 '+wfJoinSsid+'…（装置暂时离开了当前网络）';wfPoll=setTimeout(pollJoin,2000);}
+    else{$('wf-join').disabled=false;m.style.color='';m.textContent='装置没有回到这个网络，多半已经连上 '+wfJoinSsid+'。把手机也连到 '+wfJoinSsid+'，再打开屏幕上显示的地址或 http://'+((wf&&wf.hostname)||'shubao')+'.local';}
+  });
+}
+$('wf-join').onclick=function(){
+  var ss=$('wf-ssid').value.trim(),pw=$('wf-pass').value;
+  if(!ss){toast('先填网络名称','err');return;}
+  if(pw&&pw.length<8){toast('密码至少 8 位（没有密码就留空）','err');return;}
+  this.disabled=true;wfJoinAt=Date.now();wfJoinSsid=ss;
+  fetch('/api/wifi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'ssid='+encodeURIComponent(ss)+'&pass='+encodeURIComponent(pw)})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||('HTTP '+r.status));});})
+    .then(function(){$('wf-msg').style.color='';$('wf-msg').textContent='正在连接 '+ss+'…';wfPoll=setTimeout(pollJoin,1500);})
+    .catch(function(e){$('wf-join').disabled=false;toast('没发出去：'+e.message,'err');});
+};
+
+/* 固件升级：POST /api/update（multipart），上传完等板子重启，再用 /api/state 的 fw.built 确认换了新固件 */
+var fwBusy=false;
+function renderFw(){
+  var f=S&&S.fw;if(!f||fwBusy)return;
+  $('fw-cur').textContent=f.version+' · '+f.built+(f.ota?'':' · 分区表不支持 OTA');
+  $('fw-go').disabled=!f.ota||!$('fw-file').files.length;
+}
+function fwProg(pct,msg,kind){
+  var b=$('fw-bar');b.style.display='';b.className='bar '+(kind||'');b.firstElementChild.style.width=pct+'%';
+  $('fw-msg').textContent=msg;
+}
+function fwEnd(ok,msg){
+  fwBusy=false;fwProg(100,msg,ok?'ok':'err');toast(msg,ok?'ok':'err');
+  $('fw-file').disabled=false;$('fw-go').disabled=false;renderFw();
+}
+$('fw-file').onchange=function(){$('fw-go').disabled=!this.files.length||!(S&&S.fw&&S.fw.ota);};
+$('fw-go').onclick=function(){
+  var f=$('fw-file').files[0];if(!f||fwBusy)return;
+  if(!/\.bin$/i.test(f.name)){toast('要选 firmware.bin','err');return;}
+  if(!confirm('用 '+f.name+'（'+Math.round(f.size/1024)+' KB）升级固件？期间不要断电。'))return;
+  var before=S&&S.fw?S.fw.built:'';
+  fwBusy=true;$('fw-file').disabled=true;$('fw-go').disabled=true;
+  fwProg(0,'上传中 0%');
+  var fd=new FormData();fd.append('firmware',f,f.name);
+  var x=new XMLHttpRequest();
+  x.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);fwProg(p,p<100?'上传中 '+p+'%':'上传完成，板子正在校验…');}};
+  x.onload=function(){
+    var d=null;try{d=JSON.parse(x.responseText);}catch(e){}
+    if(x.status===200&&d&&d.ok){fwProg(100,'写入成功，板子重启中…');fwWaitBack(before);}
+    else fwEnd(false,'升级失败：'+((d&&d.error)||('HTTP '+x.status)));
+  };
+  x.onerror=function(){fwEnd(false,'升级失败：连接中断');};
+  x.open('POST','/api/update');x.send(fd);
+};
+function fwWaitBack(before){
+  var t0=Date.now();
+  (function tick(){
+    if(Date.now()-t0>90000){fwEnd(false,'板子 90 秒没回来，请看灯和串口');return;}
+    api('GET','/api/state').then(function(st){
+      if(st.fw&&st.fw.built!==before){fwBusy=false;onState(st);fwEnd(true,'升级成功：'+st.fw.version+' · '+st.fw.built);}
+      else setTimeout(tick,1500);
+    }).catch(function(){setTimeout(tick,1500);});
+  })();
+}
+document.querySelector('.tabs').onclick=function(e){
+  var b=e.target.closest('button[data-p]');if(b)show(b.getAttribute('data-p'));
+};
+
+/* ---------- 启动 ---------- */
+manKind();
+loadTT().then(loadBooks).then(loadOv).catch(function(){});
+connectWS();
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){if(!ws)startPoll();}
+  else{stopPoll();}
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 910" width="980" height="910" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, Helvetica Neue, Arial, sans-serif">
+  <defs>
+    <marker id="dot" markerWidth="6" markerHeight="6" refX="3" refY="3"><circle cx="3" cy="3" r="2.5" fill="#333"/></marker>
+  </defs>
+  <style>
+    .box{fill:#fff;stroke:#333;stroke-width:2;rx:10}
+    .t{fill:#222;font-size:14px}
+    .h{fill:#111;font-size:17px;font-weight:600}
+    .s{fill:#666;font-size:12px}
+    .pin{fill:#222;font-size:12px;font-family:Menlo,monospace}
+    .w{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .v5{stroke:#d7263d}.gnd{stroke:#222}.tx{stroke:#1f6feb}.rx{stroke:#1a9c4b}.din{stroke:#e08a00}.spi{stroke:#7b3fe4}.v33{stroke:#e0218a}
+    .rail{stroke-width:5}
+  </style>
+
+  <rect width="980" height="910" fill="#fafafa"/>
+  <text x="490" y="40" text-anchor="middle" class="h" font-size="22">书包检查站 接线图（ESP32-S3 DevKitC + CPH-305F + 1.28 寸圆屏）</text>
+
+  <!-- ===== 手机 ===== -->
+  <rect x="40" y="130" width="150" height="190" class="box" rx="18"/>
+  <rect x="55" y="150" width="120" height="140" fill="#eef3ff" stroke="#9db4e8" rx="6"/>
+  <text x="115" y="200" text-anchor="middle" class="t">手机浏览器</text>
+  <text x="115" y="222" text-anchor="middle" class="s">http://192.168.110.78</text>
+  <text x="115" y="240" text-anchor="middle" class="s">或 shubao.local</text>
+  <circle cx="115" cy="305" r="6" fill="none" stroke="#333" stroke-width="2"/>
+  <path d="M190,225 C240,225 300,225 360,225" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="275" y="212" text-anchor="middle" class="s">Wi-Fi（同一路由器）</text>
+
+  <!-- ===== ESP32-S3 ===== -->
+  <rect x="360" y="120" width="220" height="380" class="box"/>
+  <text x="470" y="150" text-anchor="middle" class="h">ESP32-S3 DevKitC</text>
+  <text x="470" y="170" text-anchor="middle" class="s">烧固件：USB 口接电脑</text>
+  <!-- USB -->
+  <rect x="348" y="300" width="24" height="40" fill="#ddd" stroke="#333" stroke-width="2" rx="4"/>
+  <text x="372" y="292" text-anchor="end" class="s">USB-C（烧录 / 串口 / 可供电）</text>
+  <!-- 右侧引脚 -->
+  <g class="pin">
+    <rect x="574" y="222" width="12" height="12" fill="#ffd54a" stroke="#333"/>
+    <text x="566" y="232" text-anchor="end">GPIO16 (RX2)</text>
+    <rect x="574" y="246" width="12" height="12" fill="#ffd54a" stroke="#333"/>
+    <text x="566" y="256" text-anchor="end">GPIO17 (TX2)</text>
+  </g>
+  <!-- 左侧引脚（圆屏） -->
+  <g class="pin">
+    <rect x="354" y="346" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="356">5V</text>
+    <rect x="354" y="366" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="376">GPIO12 (SCL)</text>
+    <rect x="354" y="386" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="396">GPIO11 (SDA)</text>
+    <rect x="354" y="406" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="416">GPIO14 (RES)</text>
+    <rect x="354" y="426" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="436">GPIO9 (DC)</text>
+    <rect x="354" y="446" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="456">GPIO10 (CS)</text>
+    <rect x="354" y="466" width="12" height="12" fill="#ffd54a" stroke="#333"/><text x="372" y="476">GPIO13 (BLK)</text>
+  </g>
+  <!-- 底部引脚 -->
+  <g class="pin">
+    <rect x="404" y="494" width="12" height="12" fill="#ffd54a" stroke="#333"/>
+    <text x="420" y="522" text-anchor="start">5V</text>
+    <rect x="504" y="494" width="12" height="12" fill="#ffd54a" stroke="#333"/>
+    <text x="520" y="522" text-anchor="start">GND</text>
+  </g>
+
+  <!-- ===== CPH-305F ===== -->
+  <rect x="720" y="100" width="230" height="210" class="box"/>
+  <text x="835" y="128" text-anchor="middle" class="h">CPH-305F 读写模块</text>
+  <text x="835" y="147" text-anchor="middle" class="s">TTL 3.3V · 902~928MHz</text>
+  <rect x="790" y="160" width="130" height="130" fill="#e9e4d8" stroke="#8a7f66" stroke-dasharray="4 3"/>
+  <text x="855" y="230" text-anchor="middle" class="s">40×40 陶瓷天线</text>
+  <text x="855" y="248" text-anchor="middle" class="s">（朝上，贴书包底）</text>
+  <!-- 6Pin 1.25mm 排座，上到下 -->
+  <rect x="722" y="166" width="46" height="138" fill="#f4f4f4" stroke="#333"/>
+  <text x="745" y="160" text-anchor="middle" class="s">6Pin</text>
+  <g class="pin" font-size="11">
+    <circle cx="732" cy="180" r="4" fill="#d7263d"/><text x="741" y="184">+5V</text>
+    <circle cx="732" cy="204" r="4" fill="#d7263d"/><text x="741" y="208">+5V</text>
+    <circle cx="732" cy="228" r="4" fill="#1f6feb"/><text x="741" y="232">TXD</text>
+    <circle cx="732" cy="252" r="4" fill="#1a9c4b"/><text x="741" y="256">RXD</text>
+    <circle cx="732" cy="276" r="4" fill="#222"/><text x="741" y="280">GND</text>
+    <circle cx="732" cy="300" r="4" fill="#222"/><text x="741" y="304">GND</text>
+  </g>
+
+  <!-- ===== 板载状态灯 ===== -->
+  <circle cx="480" cy="290" r="12" fill="#2ecc71" stroke="#333" stroke-width="2"/>
+  <text x="480" y="320" text-anchor="middle" class="s">板载 RGB 状态灯</text>
+  <text x="480" y="336" text-anchor="middle" class="s">（GPIO48/38，不用接线）</text>
+  <rect x="720" y="360" width="230" height="150" class="box"/>
+  <text x="835" y="386" text-anchor="middle" class="h">状态灯含义</text>
+  <text x="738" y="410" class="s">不亮 待机 · 黄闪 检查中</text>
+  <text x="738" y="430" class="s">绿常亮 都齐了</text>
+  <text x="738" y="450" class="s">红闪 缺课本 · 红绿交替 缺物品</text>
+  <text x="738" y="470" class="s">红常亮 课本和物品都缺</text>
+  <text x="738" y="490" class="s">插入蓝色 缺雨具</text>
+
+  <!-- ===== 电源 ===== -->
+  <rect x="40" y="580" width="180" height="90" class="box"/>
+  <text x="130" y="612" text-anchor="middle" class="h">5V 电源 ≥2A</text>
+  <text x="130" y="632" text-anchor="middle" class="s">模块峰值 2A，不要用</text>
+  <text x="130" y="648" text-anchor="middle" class="s">ESP32 的 3V3 给模块供电</text>
+  <text x="212" y="594" text-anchor="end" class="pin">+</text>
+  <text x="212" y="652" text-anchor="end" class="pin">−</text>
+
+  <!-- 总线：5V 红、GND 黑 -->
+  <path d="M220,600 H900" class="w v5 rail"/>
+  <path d="M220,650 H900" class="w gnd rail"/>
+  <text x="905" y="605" class="t" fill="#d7263d">5V</text>
+  <text x="905" y="655" class="t">GND</text>
+
+  <!-- ESP32 供电 -->
+  <path d="M410,506 V600" class="w v5" marker-end="url(#dot)"/>
+  <path d="M510,506 V650" class="w gnd" marker-end="url(#dot)"/>
+  <text x="430" y="560" class="s">USB 供电时</text>
+  <text x="430" y="575" class="s">5V 可不接</text>
+
+  <!-- 模块 5V：两脚并联 -->
+  <path d="M732,180 H660 V600" class="w v5" marker-end="url(#dot)"/>
+  <path d="M732,204 H660" class="w v5"/>
+  <!-- 模块 GND：两脚并联 -->
+  <path d="M732,276 H640 V650" class="w gnd" marker-end="url(#dot)"/>
+  <path d="M732,300 H640" class="w gnd"/>
+
+  <!-- TXD → GPIO16，跨线跳桥 -->
+  <path d="M586,228 H634 a6,6 0 0 1 12,0 H654 a6,6 0 0 1 12,0 H732" class="w tx"/>
+  <!-- RXD → GPIO17 -->
+  <path d="M586,252 H634 a6,6 0 0 1 12,0 H654 a6,6 0 0 1 12,0 H732" class="w rx"/>
+
+
+  <!-- ===== 1.28 寸圆屏 ===== -->
+  <rect x="40" y="338" width="240" height="238" class="box"/>
+  <text x="130" y="362" text-anchor="middle" class="h">1.28 寸圆屏 GC9A01</text>
+  <text x="130" y="380" text-anchor="middle" class="s">8 针方板 · 4 线 SPI · 接 5V</text>
+  <circle cx="120" cy="472" r="56" fill="#111" stroke="#7b3fe4" stroke-width="6"/>
+  <text x="120" y="454" text-anchor="middle" fill="#aaa" font-size="10">明天 · 周一</text>
+  <text x="120" y="482" text-anchor="middle" fill="#fff" font-size="22" font-weight="600">07:42</text>
+  <text x="120" y="502" text-anchor="middle" fill="#85b7eb" font-size="10">有雨 92% · 带雨具</text>
+  <text x="120" y="560" text-anchor="middle" class="s">状态 · 天气 · 缺的物品</text>
+  <g class="pin">
+    <circle cx="268" cy="352" r="4" fill="#d7263d"/><text x="258" y="356" text-anchor="end">VCC</text>
+    <circle cx="268" cy="372" r="4" fill="#7b3fe4"/><text x="258" y="376" text-anchor="end">SCL</text>
+    <circle cx="268" cy="392" r="4" fill="#7b3fe4"/><text x="258" y="396" text-anchor="end">SDA</text>
+    <circle cx="268" cy="412" r="4" fill="#7b3fe4"/><text x="258" y="416" text-anchor="end">RES</text>
+    <circle cx="268" cy="432" r="4" fill="#7b3fe4"/><text x="258" y="436" text-anchor="end">DC</text>
+    <circle cx="268" cy="452" r="4" fill="#7b3fe4"/><text x="258" y="456" text-anchor="end">CS</text>
+    <circle cx="268" cy="472" r="4" fill="#7b3fe4"/><text x="258" y="476" text-anchor="end">BLK</text>
+    <circle cx="268" cy="540" r="4" fill="#222"/><text x="258" y="544" text-anchor="end">GND</text>
+  </g>
+  <path d="M268,352 H354" class="w v5"/>
+  <path d="M268,372 H354" class="w spi"/>
+  <path d="M268,392 H354" class="w spi"/>
+  <path d="M268,412 H354" class="w spi"/>
+  <path d="M268,432 H354" class="w spi"/>
+  <path d="M268,452 H354" class="w spi"/>
+  <path d="M268,472 H354" class="w spi"/>
+  <path d="M268,540 H300 V650" class="w gnd" marker-end="url(#dot)"/>
+
+  <!-- 图例 -->
+  <g transform="translate(40,690)">
+    <text x="0" y="0" class="h" font-size="15">线色</text>
+    <path d="M0,20 H40" class="w v5"/><text x="50" y="25" class="t">5V 电源</text>
+    <path d="M0,45 H40" class="w gnd"/><text x="50" y="50" class="t">GND（三者必须共地）</text>
+    <path d="M0,70 H40" class="w tx"/><text x="50" y="75" class="t">模块 TXD → GPIO16</text>
+    <path d="M0,95 H40" class="w rx"/><text x="50" y="100" class="t">模块 RXD ← GPIO17</text>
+    <path d="M330,20 H370" class="w v5"/><text x="380" y="25" class="t">屏幕 VCC ← ESP32 5V 排针（3V3 带不亮背光）</text>
+    <path d="M330,45 H370" class="w spi"/><text x="380" y="50" class="t">屏幕 SPI：SCL→12 SDA→11 RES→14 DC→9 CS→10 BLK→13</text>
+  </g>
+
+  <!-- 注意事项 -->
+  <g transform="translate(40,840)">
+    <text x="0" y="0" class="t">① 模块是 3.3V TTL，直接接 S3 的 GPIO，不需要电平转换。</text>
+    <text x="0" y="22" class="t">② TXD/RXD 交叉接：模块 TXD→GPIO16，模块 RXD→GPIO17。接反只会"模块未响应"，不会烧。</text>
+    <text x="0" y="44" class="t">③ 模块可独立 5V 供电，但 GND 要接到 ESP32 的 GND。引脚在 firmware/platformio.ini 里改。外接灯条已拆，状态灯用板载 RGB 灯。</text>
+    <text x="0" y="66" class="t">④ 圆屏按板上丝印顺序 GND VCC SCL SDA RES DC CS BLK 接，VCC 接 5V；BLK 是背光调光，不接也能亮（只是不能调暗/熄屏）。</text>
+  </g>
+</svg>

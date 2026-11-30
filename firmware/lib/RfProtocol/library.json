@@ -1,0 +1,7 @@
+{
+  "name": "RfProtocol",
+  "version": "0.1.0",
+  "description": "Frame builder/parser for the 'RF' UHF reader serial protocol (CPH-305F etc.). Pure C++, no Arduino dependency.",
+  "frameworks": "*",
+  "platforms": "*"
+}

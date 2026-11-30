@@ -1,0 +1,10 @@
+# 书包检查站 ESP32-S3（8MB flash）分区表：两个 3MB app 分区，支持网页 OTA 升级。
+# spiffs（LittleFS）和 coredump 的位置、大小与之前用的 huge_app.csv 完全一致，
+# 所以从 huge_app.csv 换到这张表只需要 USB 烧一次固件，板子上登记过的书、课表不会丢。
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+app0,     app,  ota_0,   0x10000,  0x300000,
+spiffs,   data, spiffs,  0x310000, 0xE0000,
+coredump, data, coredump,0x3F0000, 0x10000,
+app1,     app,  ota_1,   0x400000, 0x300000,
