@@ -215,3 +215,7 @@ pio run -e esp32s3          # 编译固件（经典 ESP32 用 -e esp32dev）
 - **崩溃现场**：程序崩溃后芯片把现场存在 coredump 分区，下次开机固件读出摘要写进 `netLog`（任务名、出错地址、回溯地址）。地址用 `~/.platformio/packages/toolchain-xtensa-esp-elf/bin/xtensa-esp32s3-elf-addr2line -pfiaC -e firmware/.pio/build/esp32s3/firmware.elf 地址…` 对回源码行，要用同一次编译的 elf（日志里的 `elf=` 是它的 SHA-256 前 8 位）。
 - **几个踩过的坑**（都已修）：网页服务器 `begin()` 之后再注册接口会和网络任务抢着改路由表，所以 `WebApp::begin()` 只注册、`start()` 才监听；`ESP.getSketchSize()` 每次都校验整个固件镜像（一两百毫秒，且不能并发调），只在开机算一次；两个 `Adafruit_NeoPixel` 对象用不同引脚时每次 `show()` 都卸载重装 RMT 驱动，单颗板载灯改用内核的 `rgbLedWrite()`。
 - **S3 原生 USB 串口问题多**：没接主机时打印会阻塞主循环十几秒（灯"冻住"）。现在日志改走 UART0（`ARDUINO_USB_CDC_ON_BOOT=0`），不再用原生 USB 串口。排查类似问题用 `GET /api/state` 里的 `ledLog`（实际发给灯的帧）、`modeLog`（状态切换时刻）和 `loopMax`（主循环各段最大耗时）。
+
+## 许可证
+
+本项目的代码、接线图和外壳模型以 [MIT 许可证](LICENSE) 开源。固件依赖的第三方库（LovyanGFX、ESPAsyncWebServer、ArduinoJson 等）各自遵循它们自己的许可证。
