@@ -383,7 +383,7 @@ function weatherText(){
   var t;
   if(w.mode==='off')return '雨具检查已关闭';
   if(w.mode==='on')t='☔ 按下雨天检查（设置里选了"一律当下雨"）';
-  else if(!w.known)t='天气预报暂时取不到，这次不检查雨具';
+  else if(!w.known)t=(w.fetching?'⏳ 天气预报获取中'+(w.fails?'，'+(w.retryIn>0?w.retryIn+' 秒后重试':'正在重试'):''):'天气预报暂时取不到，这次不检查雨具')+(w.net?'（'+w.net+'）':'');
   else if(w.rain)t='☔ 白天有雨（降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'），要带雨具';
   else t='🌤 不下雨（降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'）';
   if(w.known&&w.tmin!=null&&w.tmax!=null)t+=' · '+w.tmin+'~'+w.tmax+'℃';
@@ -758,7 +758,7 @@ function renderReader(){
   var sc=S.screen;
   if(sc)$('set-screen').textContent=sc.ok?('正常 · 背光 '+sc.backlight+'%'):'未就绪（没接屏或初始化失败）';
   var w=S.weather;
-  if(w)$('set-weather').textContent=w.known?(S.target.label+'：降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'，'+w.mm+' mm'+(w.ageMin!=null?' · '+w.ageMin+' 分钟前更新':'')):('取不到'+(w.error?'：'+w.error:''));
+  if(w)$('set-weather').textContent=w.known?(S.target.label+'：降水概率 '+(w.prob>=0?w.prob+'%':'未知')+'，'+w.mm+' mm'+(w.ageMin!=null?' · '+w.ageMin+' 分钟前更新':'')):((w.fetching?'获取中'+(w.fails&&w.retryIn>0?'，'+w.retryIn+' 秒后重试':''):'取不到')+(w.error?'：'+w.error:'')+(w.net?'（'+w.net+'）':''));
 }
 $('set-power').oninput=function(){$('set-power-v').textContent=this.value+' dBm';};
 $('set-sbr').oninput=function(){$('set-sbr-v').textContent=this.value+'%';};

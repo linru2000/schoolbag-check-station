@@ -15,6 +15,7 @@ struct ScreenView {
   std::string targetLabel;         // "明天 · 周一"
   // 目标日天气
   bool  wxKnown = false;           // 有预报
+  bool  wxFetching = false;        // 还没有预报，正在取或马上重试（显示"获取中"）
   bool  rain = false;              // 算下雨天（已含 rainMode on/off）
   std::string rainMode = "auto";
   int   prob = -1;

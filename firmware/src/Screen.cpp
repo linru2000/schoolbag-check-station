@@ -11,7 +11,7 @@ std::string ScreenView::signature() const {
   s += (char)('0' + mode);
   s += timeStr; s += timeSynced ? 'T' : 't'; s += '|';
   s += targetLabel; s += '|';
-  s += wxKnown ? 'W' : 'w'; s += rain ? 'R' : 'r'; s += rainMode; s += ',';
+  s += wxKnown ? 'W' : 'w'; s += wxFetching ? 'F' : 'f'; s += rain ? 'R' : 'r'; s += rainMode; s += ',';
   s += std::to_string(prob); s += ',';
   s += isnan(tmin) ? "x" : std::to_string((int)lroundf(tmin)); s += ',';
   s += isnan(tmax) ? "x" : std::to_string((int)lroundf(tmax)); s += '|';
@@ -295,7 +295,7 @@ void Screen::drawWeatherLine(lgfx::LovyanGFX& g, int oy, int y, const ScreenView
   uint32_t col = C_GRAY;
   if (v.rainMode == "off") { snprintf(buf, sizeof(buf), "不检查雨具"); }
   else if (v.rainMode == "on") { snprintf(buf, sizeof(buf), "按下雨天检查"); col = C_BLUE; }
-  else if (!v.wxKnown) { snprintf(buf, sizeof(buf), "天气预报未取到"); }
+  else if (!v.wxKnown) { snprintf(buf, sizeof(buf), v.wxFetching ? "天气预报获取中" : "天气预报未取到"); }
   else if (v.rain) {
     if (v.prob >= 0) snprintf(buf, sizeof(buf), "有雨 %d%% · 带雨具", v.prob);
     else snprintf(buf, sizeof(buf), "有雨 · 带雨具");

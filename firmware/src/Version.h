@@ -2,4 +2,4 @@
 // 编译时间 FW_BUILT 由 tools/build_stamp.py 自动生成在 include/BuildStamp.h。
 #pragma once
 #include "BuildStamp.h"
-#define FW_VERSION "1.6.2"
+#define FW_VERSION "1.6.3"

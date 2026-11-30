@@ -7,7 +7,8 @@
 extern void heapProbe(int id);
 
 static const uint32_t REFRESH_MS = 60UL * 60 * 1000;   // 成功后每小时刷新
-static const uint32_t RETRY_MS   = 2UL * 60 * 1000;    // 失败后 2 分钟重试
+static const uint32_t RETRY_MS   = 2UL * 60 * 1000;    // 连着失败好几次以后：2 分钟重试一次
+static const uint32_t FAST_RETRY_MS = 10UL * 1000;     // 刚失败：10 秒后重试
 static const int DAY_FROM = 6, DAY_TO = 18;            // 只看上学放学的时段，半夜下雨不算
 
 void Weather::begin() {
@@ -15,19 +16,22 @@ void Weather::begin() {
 }
 
 void Weather::loop(bool online, double lat, double lon) {
-  if (!online || busy_) return;
+  online_ = online;
+  if (!online || working_) return;
   uint32_t now = millis();
   if (!force_ && nextAt_ != 0 && (int32_t)(now - nextAt_) < 0) return;
   force_ = false;
   lat_ = lat; lon_ = lon;
   busy_ = true;
-  nextAt_ = now + RETRY_MS;   // 任务成功后会改成 REFRESH_MS
+  working_ = true;
+  nextAt_ = now + RETRY_MS;   // 任务结束时会按成功/失败改成 REFRESH_MS / FAST_RETRY_MS
   if (nextAt_ == 0) nextAt_ = 1;
   if (inline_) { fetch(); return; }
   BaseType_t okTask = core_ < 0 ? xTaskCreate(taskEntry, "weather", stack_, this, 1, nullptr)
                                 : xTaskCreatePinnedToCore(taskEntry, "weather", stack_, this, 1, nullptr, core_);
   if (okTask != pdPASS) {
     busy_ = false;
+    working_ = false;
     Serial.println("[weather] 创建任务失败");
   }
 }
@@ -48,7 +52,10 @@ void Weather::fetch() {
   Day days[DAYS];
   int count = 0;
   heapProbe(20);
-  {
+  if (testFail_) {
+    delay(2000);
+    err = "测试：模拟超时";
+  } else {
     HTTPClient http;
     http.setConnectTimeout(8000);
     http.setTimeout(8000);
@@ -117,16 +124,65 @@ void Weather::fetch() {
   if (err.isEmpty()) {
     uint32_t now = millis();
     lastOkMs_ = now ? now : 1;
+    failCount_ = 0;
     nextAt_ = now + REFRESH_MS; if (nextAt_ == 0) nextAt_ = 1;
+    xSemaphoreTake(mu_, portMAX_DELAY); diag_ = ""; xSemaphoreGive(mu_);
     Serial.printf("[weather] 取到 %d 天：", count);
     for (int i = 0; i < count; ++i) Serial.printf("%s %d%% %.1fmm %.0f~%.0f℃  ", days[i].date + 5, days[i].prob, days[i].mm, days[i].tmin, days[i].tmax);
     Serial.println();
   } else {
     Serial.printf("[weather] 失败：%s\n", err.c_str());
+    ++failCount_;
+    busy_ = false;   // HTTP 已经结束，读写器可以恢复轮询；下面查网络只是几个很小的连接
+    String d = checkNet();
+    xSemaphoreTake(mu_, portMAX_DELAY); diag_ = d; xSemaphoreGive(mu_);
+    Serial.printf("[weather] 网络检查：%s\n", d.c_str());
+    // 查完网络再开始计时：刚失败 10 秒后重试，连着失败 FAST_RETRIES 次以后放慢到 2 分钟一次
+    uint32_t now = millis();
+    nextAt_ = now + (failCount_ <= FAST_RETRIES ? FAST_RETRY_MS : RETRY_MS); if (nextAt_ == 0) nextAt_ = 1;
   }
   heapProbe(26);
   if (!inline_) stackFreeMin_ = uxTaskGetStackHighWaterMark(nullptr);
   busy_ = false;
+  ++eventSeq_;
+  working_ = false;
+}
+
+// 天气取不到时，从近到远查一遍是哪一段不通：Wi-Fi → 外网 → 域名解析 → 天气服务器
+String Weather::checkNet() {
+  if (WiFi.status() != WL_CONNECTED) return "Wi-Fi 没连上";
+  auto tcp = [](IPAddress ip, uint16_t port, int32_t ms) {
+    WiFiClient c;
+    bool ok = c.connect(ip, port, ms);
+    c.stop();
+    return ok;
+  };
+  // 外网：连两个公共 DNS 的 53 端口，直接用 IP，不依赖域名解析
+  if (!tcp(IPAddress(223, 5, 5, 5), 53, 3000) && !tcp(IPAddress(119, 29, 29, 29), 53, 3000))
+    return "Wi-Fi 连着，但外网不通";
+  IPAddress ip;
+  if (!WiFi.hostByName("api.open-meteo.com", ip)) return "外网通，但域名解析失败";
+  if (!tcp(ip, 80, 4000)) return "外网通，但连不上天气服务器";
+  return "网络正常，天气服务器响应慢";
+}
+
+bool Weather::fetching() {
+  if (hasData() || !online_) return false;
+  return working_ || failCount_ <= FAST_RETRIES;
+}
+
+String Weather::netDiag() {
+  if (!mu_) return "";
+  xSemaphoreTake(mu_, portMAX_DELAY);
+  String d = diag_;
+  xSemaphoreGive(mu_);
+  return d;
+}
+
+int Weather::retryInSec() const {
+  if (working_ || nextAt_ == 0) return -1;
+  int32_t left = (int32_t)(nextAt_ - millis());
+  return left > 0 ? (int)((left + 999) / 1000) : 0;
 }
 
 bool Weather::lookup(const std::string& date, Day& out) {

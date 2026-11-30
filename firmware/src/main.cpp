@@ -134,7 +134,7 @@ enum { DBG_NO_WEATHER = 1, DBG_NO_LED = 2, DBG_NO_READER = 4, DBG_NO_SCREEN = 8,
        DBG_NO_SERIAL = 64, DBG_WX_CORE1 = 128, DBG_WX_CORE0 = 256, DBG_WX_INLINE = 512, DBG_WX_BIGSTACK = 1024,   // 1024：天气任务栈 16KB
        DBG_WX_FORCE = 2048,     // 2048：强制取天气（见 WEATHER_DEFAULT_ON）
        DBG_NO_EXCL = 4096,      // 4096：关掉"取天气时读写器不发射"的互斥，用来对照
-       DBG_HEAP_PROBE = 8192 }; // 8192：打开堆完整性探针（每圈主循环检查 9 次，各关中断约 1ms，平时不要开）
+       DBG_HEAP_PROBE = 8192, DBG_WX_FAIL = 16384 }; // 8192：打开堆完整性探针（每圈主循环检查 9 次，各关中断约 1ms，平时不要开）
 
 // 供电吃紧时的保险：读写器盘存（瞬时电流大）和较重的网络活动（取天气、上传固件）同时进行，会让 3.3V 瞬间跌落，
 // 芯片从闪存取到错的指令 → 随机崩溃、中断看门狗连环复位。2026-11-24 换了一套带不动峰值电流的电源后查了一晚上才定位到，
@@ -375,6 +375,15 @@ static void fillState(JsonObject o) {
     if (weather.lastOkMs()) w["ageMin"] = (millis() - weather.lastOkMs()) / 60000;
     String werr = weather.lastError();
     if (!werr.isEmpty()) w["error"] = werr;
+    // 取不到时：fetching = 还在重试（显示"获取中"），net = 失败后查到的网络状况，retryIn = 几秒后再试
+    w["fetching"] = weather.fetching();
+    if (weather.failCount() > 0) {
+      w["fails"] = weather.failCount();
+      String wnet = weather.netDiag();
+      if (!wnet.isEmpty()) w["net"] = wnet;
+      int ri = weather.retryInSec();
+      if (ri >= 0) w["retryIn"] = ri;
+    }
   }
   {
     std::set<std::string> bags = bag::bagEpcs(store.books);
@@ -494,6 +503,7 @@ static ScreenView buildScreenView() {
   v.targetLabel = tg.label;
   RainView rv = rainFor(tg.date);
   v.wxKnown = rv.hasDay;
+  v.wxFetching = !rv.hasDay && weather.fetching();
   v.rain = rv.expected;
   v.rainMode = store.config.rainMode.c_str();
   v.prob = rv.hasDay ? rv.day.prob : -1;
@@ -958,7 +968,7 @@ static void setupNetRoutes() {
   web.server().on("/api/restart", HTTP_POST, [json](AsyncWebServerRequest* req) {
     JsonDocument doc;
     int fl = req->hasParam("flags") ? req->getParam("flags")->value().toInt() : 0;
-    if (fl < 0 || fl > 16383) { doc["error"] = "flags 要在 0~16383 之间"; json(req, doc, 400); return; }
+    if (fl < 0 || fl > 32767) { doc["error"] = "flags 要在 0~32767 之间"; json(req, doc, 400); return; }
     pendRestartFlags = fl;
     doc["ok"] = true; doc["flags"] = fl;
     json(req, doc);
@@ -1065,6 +1075,7 @@ void setup() {
   weather.begin();
   weather.setTaskCore((dbgFlags & DBG_WX_CORE1) ? 1 : (dbgFlags & DBG_WX_CORE0) ? 0 : -1);
   weather.setInline(dbgFlags & DBG_WX_INLINE);
+  weather.setTestFail(dbgFlags & DBG_WX_FAIL);
   if (dbgFlags & DBG_WX_BIGSTACK) weather.setStackSize(16384);
   applyConfig();
 
@@ -1090,6 +1101,20 @@ void loop() {
   wifiTick(millis());
   heapProbe(5);
   if (!web.updating() && mode == M_IDLE && !(dbgFlags & DBG_NO_WEATHER) && (WEATHER_DEFAULT_ON || (dbgFlags & DBG_WX_FORCE))) weather.loop(wifiSta && WiFi.status() == WL_CONNECTED, store.config.lat, store.config.lon);
+  {
+    // 天气每完成一次尝试：第一次失败、放慢重试、失败后又取到了，各记一行日志，并让网页立刻刷新
+    static uint32_t wxSeq = 0; static int wxPrevFails = 0;
+    uint32_t sq = weather.eventSeq();
+    if (sq != wxSeq) {
+      wxSeq = sq;
+      int fc = weather.failCount();
+      if (fc == 1) nlog("天气取不到：%s；%s；10 秒后重试", weather.lastError().c_str(), weather.netDiag().c_str());
+      else if (fc == Weather::FAST_RETRIES + 1) nlog("天气连续 %d 次取不到（%s），改为 2 分钟重试", fc, weather.netDiag().c_str());
+      else if (fc == 0 && wxPrevFails > 0) nlog("天气取到了（之前失败 %d 次）", wxPrevFails);
+      wxPrevFails = fc;
+      web.pushState();
+    }
+  }
   { static uint32_t lastStackCheck = 0; uint32_t tp = millis(); if (tp - lastStackCheck >= 1000) { lastStackCheck = tp; loopStackFree = uxTaskGetStackHighWaterMark(nullptr); } }
   {
     uint32_t t3 = millis();
